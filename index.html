@@ -85,8 +85,8 @@
   <meta name="application-name" content="BringMe.Store">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BringMe.Store — Find It. Buy It. Nearby.</title>
-<!-- ═══════ BringMe.Store · index v21.4 · 2026-11-29 ═══════ -->
-<script>window.BM_VERSION='index v21.4 · 2026-11-29';try{console.log('%cBringMe.Store — '+window.BM_VERSION,'color:#E3A50F;font-weight:800;font-size:13px')}catch(e){}</script>
+<!-- ═══════ BringMe.Store · index v21.5 · 2026-11-29 ═══════ -->
+<script>window.BM_VERSION='index v21.5 · 2026-11-29';try{console.log('%cBringMe.Store — '+window.BM_VERSION,'color:#E3A50F;font-weight:800;font-size:13px')}catch(e){}</script>
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAhYCMw56xi68s6gutZ9SvxsMWaedRgkhI&libraries=places,geometry"></script>
     <script>
     /* index v11: if Google Maps can't load (blocked, offline), keep the app running without the map */
@@ -13650,6 +13650,7 @@ function urfPost(){
   var G_WAIT_KNOWN = 450;         // ms after typing stops, for words we know ("bread")
   var G_WAIT_OTHER = 1100;        // ms after typing stops, for other words (4+ letters)
   var G_AUTO_MAX_BM_SHOPS = 5;    // once BringMe has this many matching shops, Google waits for a tap
+  var G_SAME_MS = 120000;         // index v21.5: the same search already on screen (same words, area, km) isn't asked again for 2 min
   var G_FIELDS = ['id','displayName','location','formattedAddress','shortFormattedAddress',
                   'primaryTypeDisplayName','googleMapsURI','businessStatus'];   // all "Text Search Pro" fields
 
@@ -13657,23 +13658,23 @@ function urfPost(){
      g = what we ask Google for · words = phrases that mean the same kind of shop */
   var GROUPS = [
     { k:'bakery',   em:'🥖', label:'bakeries',              g:'bakery',
-      words:'bread, tinapay, pandesal, pan de sal, bakery, bakeshop, bake shop, panaderya, cake, cakes, pastry, pastries, ensaymada, monay, loaf, toast, sourdough, croissant, donut, donuts, doughnut, hopia, mamon, cupcake, cookies, brownies' },
+      words:'bread, tinapay, pandesal, pan de sal, bakery, bakeshop, bake shop, panaderya, cake, cakes, pastry, pastries, ensaymada, monay, loaf, toast, sourdough, croissant, donut, donuts, doughnut, hopia, mamon, cupcake, cookies, brownies, egg pie, buko pie, pie, pies' },
     { k:'computer', em:'💻', label:'computer shops',        g:'computer shop',
       words:'computer, computers, kompyuter, pc, laptop, laptops, desktop, monitor, keyboard, mouse, printer, ink, toner, ssd, hdd, ram, gpu, graphics card, rtx, gtx, processor, cpu, motherboard, router, modem, wifi, flash drive, usb drive, webcam, headset, computer shop, laptop charger, laptop battery' },
     { k:'phone',    em:'📱', label:'cellphone shops',       g:'cellphone shop',
-      words:'phone, phones, cellphone, cellphones, cp, mobile phone, smartphone, iphone, samsung, oppo, vivo, xiaomi, realme, infinix, charger, phone charger, usb c, type c, cable, powerbank, power bank, earphones, earbuds, sim, sim card, load, phone case, tempered glass, screen protector' },
+      words:'phone, phones, cellphone, cellphones, cp, mobile phone, smartphone, iphone, samsung, oppo, vivo, xiaomi, realme, infinix, charger, phone charger, usb c, type c, cable, powerbank, power bank, earphones, earbuds, sim, sim card, load, phone case, tempered glass, screen protector, phone battery, cellphone battery' },
     { k:'pharmacy', em:'💊', label:'pharmacies',            g:'pharmacy',
       words:'medicine, medicines, gamot, pharmacy, botika, drugstore, paracetamol, biogesic, neozep, bioflu, ibuprofen, vitamins, vitamin, antibiotic, amoxicillin, mask, face mask, alcohol, bandage, first aid, betadine, cough syrup, thermometer' },
     { k:'grocery',  em:'🛒', label:'groceries',             g:'grocery store',
       words:'grocery, groceries, supermarket, rice, bigas, milk, gatas, eggs, egg, itlog, sugar, asukal, flour, harina, canned goods, sardines, corned beef, cooking oil, mantika, soy sauce, toyo, vinegar, suka, instant noodles, milo, coffee 3in1' },
     { k:'hardware', em:'🔨', label:'hardware stores',       g:'hardware store',
-      words:'hardware, cement, semento, paint, pintura, nails, pako, screw, screws, tools, plywood, lumber, pipe, pvc, electrical wire, light bulb, bulb, switch, outlet, extension cord, tape, glue, hammer, martilyo, shovel, padlock' },
+      words:'hardware, cement, semento, paint, pintura, nails, pako, screw, screws, tools, plywood, lumber, pipe, pvc, electrical wire, light bulb, bulb, switch, outlet, extension cord, tape, glue, hammer, martilyo, shovel, padlock, lightbulb' },
     { k:'food',     em:'🍽️', label:'places to eat',         g:'restaurant',
-      words:'food, pagkain, restaurant, karinderya, carinderia, eatery, ulam, lunch, dinner, breakfast, pizza, burger, fried chicken, lechon, barbecue, bbq, inasal, sisig, pancit, ramen, siomai, shawarma, fast food' },
+      words:'food, pagkain, restaurant, karinderya, carinderia, eatery, ulam, lunch, dinner, breakfast, pizza, burger, fried chicken, lechon, barbecue, bbq, inasal, sisig, pancit, ramen, siomai, shawarma, fast food, fried rice, rice meal, rice meals, silog, tapsilog, lugaw, goto, arroz caldo, halo halo, kakanin, palabok, bulalo, sinigang, adobo, lomi, batchoy, mami, spaghetti, kare kare, restawran, barbeque, fastfood' },
     { k:'coffee',   em:'☕', label:'coffee shops',          g:'coffee shop',
       words:'coffee, kape, cafe, coffee shop, milk tea, milktea, frappe, latte' },
     { k:'appliance',em:'🔌', label:'appliance stores',      g:'appliance store',
-      words:'appliance, appliances, electric fan, aircon, air conditioner, refrigerator, ref, fridge, tv, television, rice cooker, air fryer, airfryer, microwave, oven, washing machine, flat iron, blender, water heater' },
+      words:'appliance, appliances, electric fan, aircon, air conditioner, refrigerator, ref, fridge, tv, television, rice cooker, air fryer, airfryer, microwave, oven, washing machine, flat iron, blender, water heater, speaker, speakers, bluetooth speaker, soundbar, karaoke, videoke, telebisyon' },
     { k:'clothes',  em:'👕', label:'clothing stores',       g:'clothing store',
       words:'clothes, clothing, damit, shirt, t shirt, tshirt, pants, shorts, dress, uniform, jacket, underwear, socks, medyas, ukay, ukay ukay' },
     { k:'shoes',    em:'👟', label:'shoe stores',           g:'shoe store',
@@ -13689,7 +13690,7 @@ function urfPost(){
     { k:'water',    em:'💧', label:'water refilling stations', g:'water refilling station',
       words:'water, tubig, mineral water, purified water, water refill, refilling, gallon, distilled water' },
     { k:'lpg',      em:'🔥', label:'LPG dealers',           g:'LPG dealer',
-      words:'lpg, gas tank, gasul, cooking gas, solane, petron gasul' },
+      words:'lpg, gas tank, gasul, cooking gas, solane, lpg refill' },
     { k:'pet',      em:'🐾', label:'pet shops',             g:'pet shop',
       words:'pet, pets, dog food, cat food, pet food, aso, pusa, leash, cat litter, vet supplies' },
     { k:'school',   em:'✏️', label:'school supplies stores', g:'school supplies store',
@@ -13713,7 +13714,11 @@ function urfPost(){
     { k:'print',    em:'🖨️', label:'printing shops',        g:'printing shop',
       words:'print, printing, photocopy, xerox, tarpaulin, id picture, lamination' },
     { k:'convenience', em:'🏪', label:'convenience stores', g:'convenience store',
-      words:'convenience store, sari sari, sari sari store, snacks, chips, softdrinks, ice' }
+      words:'convenience store, snacks, chips, softdrinks, ice' },
+    { k:'carwash',  em:'🚿', label:'car washes',            g:'car wash',          // index v21.5
+      words:'car wash, carwash, car detailing, motor wash, motorwash' },
+    { k:'sari',     em:'🏠', label:'sari-sari stores',      g:'sari-sari store',   // index v21.5
+      words:'sari sari, sari sari store, sarisari' }
   ];
   /* words that don't change what you're looking for */
   var FILLER = ' shop shops store stores near nearby me around here where can i get find need want buy sell cheap murang saan bili bilihan tindahan may meron kailangan ko ako the a an for in of at to sa ng na po '.split(' ');
@@ -13729,8 +13734,312 @@ function urfPost(){
   }
   function meaningful(nq){ return nq.split(' ').filter(function(t){ return t && FILLER.indexOf(t) < 0; }); }
 
+  /* ═══ index v21.5 · what a search is about, part 2: things you buy and their brands ═══
+     Neil (2026-11-29): "wilkins is a bottled water". A brand or a product → what it is → the kinds of shops that
+     usually sell it, as chips (the first is picked; tap another to see those shops). Google Maps is asked for the kind
+     of shop, never the brand — "wilkins" finds convenience stores, not a restaurant with a name like it.
+     Shop chains (7-Eleven, Mercury Drug, Petron, Jollibee …) are NOT here on purpose: Google finds their branches by name.
+     Words that are also everyday words (Joy, Hope, Smart, Globe, Maya …) are only here with a second word ("joy dishwashing"). */
+  var SHOPK = {
+    // key: [emoji, label, what we ask Google Maps for, words in a BringMe shop's name, type or items that mean this kind]
+    conv:    ['🏪', 'Convenience stores', 'convenience store', 'convenience store, convenience, 7 eleven, 7eleven, seven eleven, ministop, mini stop, familymart, family mart, alfamart, lawson, uncle johns, minimart, mini mart'],
+    super:   ['🛒', 'Supermarkets', 'supermarket', 'supermarket, super market, grocery, groceries, grocery store, puregold, savemore, save more, sm supermarket, sm hypermarket, hypermarket, robinsons supermarket, waltermart, walter mart, shopwise, metro supermarket, super 8, landmark supermarket'],
+    sari:    ['🏠', 'Sari-sari stores', 'sari-sari store', 'sari sari, sarisari, mini store, tindahan'],
+    drug:    ['💊', 'Drugstores', 'pharmacy', 'pharmacy, drugstore, drug store, botika, botica, mercury drug, watsons, rose pharmacy, generika, southstar, south star drug, the generics pharmacy, tgp'],
+    station: ['💧', 'Water stations', 'water refilling station', 'water refilling, refilling station, water station, water refill, purified water, refilling'],
+    gas:     ['⛽', 'Gas stations', 'gas station', 'gas station, gasoline station, gasolinahan, petron, shell, caltex, seaoil, sea oil, phoenix, cleanfuel, unioil, flying v, jetti, total, ptt'],
+    hw:      ['🔨', 'Hardware stores', 'hardware store', 'hardware, construction supply, construction supplies, ace hardware, wilcon, citi hardware, handyman, true value'],
+    phone:   ['📱', 'Cellphone shops', 'cellphone shop', 'cellphone, cell phone, cellphones, mobile phone, mobile phones, gadget, gadgets, phone accessories, cp accessories'],
+    bakery:  ['🥖', 'Bakeries', 'bakery', 'bakery, bakeshop, bake shop, panaderya, bakeries, bread, breads'],
+    liquor:  ['🍾', 'Liquor stores', 'liquor store', 'liquor, liquors, wines, wine shop, wine store, beer store'],
+    pet:     ['🐾', 'Pet shops', 'pet shop', 'pet shop, pet supplies, pet supply, pet store'],
+    vet:     ['🩺', 'Vet clinics', 'veterinary clinic', 'veterinary, vet clinic, animal clinic, animal hospital'],
+    agri:    ['🌾', 'Agrivet supplies', 'agrivet supply', 'agrivet, agri vet, agricultural supply, agri supply, feeds, poultry supply'],
+    market:  ['🧺', 'Public markets', 'public market', 'public market, palengke, wet market, market'],
+    rice:    ['🍚', 'Rice stores', 'rice store', 'rice store, rice dealer, rice retailer, bigasan, rice center, rice trading'],
+    dept:    ['🏬', 'Department stores', 'department store', 'department store, dept store, sm store, the sm store, robinsons department store, landmark, mall'],
+    auto:    ['🚗', 'Auto supply stores', 'auto supply', 'auto supply, auto parts, car parts, car accessories'],
+    moto:    ['🏍️', 'Motorcycle shops', 'motorcycle parts shop', 'motorcycle, motorcycles, motor parts, motorcycle parts, moto shop, motor shop, motorshop'],
+    battery: ['🔋', 'Battery shops', 'car battery shop', 'battery shop, battery center, battery store, motolite'],
+    school:  ['✏️', 'School supplies stores', 'school supplies store', 'school supplies, office supplies, national bookstore, bookstore, book store'],
+    remit:   ['💸', 'Remittance centers', 'remittance center', 'remittance, padala, palawan express, palawan pawnshop, cebuana, cebuana lhuillier, m lhuillier, mlhuillier, western union, lbc, pawnshop'],
+    bayad:   ['🧾', 'Bills payment centers', 'bayad center', 'bayad center, bills payment, ecpay, payment center'],
+    meat:    ['🥩', 'Meat shops', 'meat shop', 'meat shop, karnehan, butcher, meats'],
+    ice:     ['🧊', 'Ice plants', 'ice plant', 'ice plant, tube ice, ice dealer, ice factory'],
+    baking:  ['🧁', 'Baking supplies', 'baking supplies store', 'baking supplies, baking supply'],
+    vape:    ['💨', 'Vape shops', 'vape shop', 'vape shop, vape, vapes'],
+    baby:    ['🍼', 'Baby stores', 'baby store', 'baby store, baby shop, baby company']
+  };
+  var PRODUCTS = [
+    // [key, what it is, emoji, kinds of shops (best first), words (English + Filipino), brands (as people write them), a service?]
+    ['bwater', 'bottled water', '💧', 'conv sari super drug station',
+      'bottled water, bottle water, mineral water, drinking water, distilled water, alkaline water, spring water, inuming tubig, tubig na nakabote',
+      'Wilkins, Wilkins Distilled, Wilkins Pure, Absolute, Absolute Distilled, Nature’s Spring, Nature Spring, Summit Water, Summit Natural Drinking Water, Hidden Spring, Aquafina, Evian, Nestlé Pure Life, Pure Life, Viva Mineral Water, Refresh Water'],
+    ['softdrinks', 'soft drinks', '🥤', 'conv sari super',
+      'soft drinks, softdrinks, soft drink, softdrink, sopdrinks, soda, sodas, cola, root beer, softdrinks in can, coke in can',
+      'Coke, Coca-Cola, Coke Zero, Coke Light, Pepsi, Pepsi Max, Sprite, Royal Tru-Orange, Royal Orange, Mountain Dew, Mtn Dew, 7Up, 7 Up, Seven Up, Mug Root Beer, Sarsi, RC Cola, Mirinda, Fanta, Schweppes, Pop Cola'],
+    ['juice', 'juice & iced tea', '🧃', 'conv sari super',
+      'juice, juices, juice drink, fruit juice, iced tea, ice tea, powdered juice, juice in can, tetra pack juice',
+      'C2, C2 Green Tea, Zesto, Minute Maid, Del Monte Juice, Del Monte Pineapple Juice, Lipton Iced Tea, Lipton, Nestea, Tang, Eight O’Clock, Real Leaf, Dutch Mill'],
+    ['energy', 'energy & sports drinks', '⚡', 'conv sari super',
+      'energy drink, energy drinks, sports drink, sports drinks, isotonic drink, electrolyte drink',
+      'Cobra, Cobra Energy Drink, Sting, Sting Energy, Red Bull, Gatorade, Pocari Sweat, Pocari, Extra Joss, Lipovitan, Monster Energy, Powerade'],
+    ['coffee', 'instant coffee & choco drinks', '☕', 'conv sari super',
+      'instant coffee, 3 in 1, 3in1, 3 in 1 coffee, coffee 3in1, coffee mix, coffee sachet, kape sachet, coffee creamer, creamer, chocolate drink, choco drink, hot chocolate, chocolate powder',
+      'Nescafé, Nescafe Classic, Nescafe 3in1, Nescafe Original, Nescafe Creamy White, Kopiko, Kopiko Blanca, Kopiko Brown, Kopiko Black, Great Taste, Great Taste White, San Mig Coffee, Blend 45, Café Puro, Milo, Ovaltine, Swiss Miss, Energen, Coffee-Mate, Coffeemate'],
+    ['milk', 'milk & dairy', '🥛', 'conv sari super',
+      'milk, gatas, fresh milk, evaporated milk, evap, condensed milk, condensada, kondensada, powdered milk, powder milk, chocolate milk, soy milk, full cream milk, cheese, keso, butter, margarine, yogurt, yoghurt, cultured milk',
+      'Bear Brand, Alaska, Alaska Evap, Alaska Condensada, Alaska Powdered Milk, Nido, Birch Tree, Anchor Milk, Anchor Powdered Milk, Carnation Evap, Carnation Milk, Cowhead, Magnolia Fresh Milk, Nestlé Fresh Milk, Dutch Mill Yoghurt, Yakult, Vitamilk, Eden Cheese, Kraft Cheese, Magnolia Cheezee, Quickmelt, Star Margarine, Dari Creme, Magnolia Butter, Anchor Butter, Jolly Cow'],
+    ['formula', 'baby formula & baby food', '🍼', 'super drug conv sari baby',
+      'baby formula, formula milk, infant formula, milk formula, gatas ng baby, baby milk, formula, baby food, baby cereal',
+      'S-26, S26, S-26 Gold, Enfamil, Enfagrow, NAN Optipro, NAN Infinipro, Lactum, Bonna, Bonamil, Bonakid, Promil, Promil Gold, Promil Four, Similac, Nestogen, Nido Junior, Nido 1+, Nido 3+, Enfakid, Nutren Junior, PediaSure, Cerelac, Gerber'],
+    ['diapers', 'diapers', '👶', 'super drug conv sari baby',
+      'diaper, diapers, lampin, baby diaper, baby diapers, adult diaper, adult diapers, pull ups, pants diaper, disposable diaper, underpads',
+      'Pampers, EQ Dry, EQ Diapers, EQ Pants, EQ Colors, Huggies, MamyPoko, Mamy Poko, Drypers, Happy Diapers, Lampein, Certainty, Unilove, Moony, Kleenfant'],
+    ['noodles', 'noodles & pasta', '🍜', 'conv sari super',
+      'instant noodles, noodles, instant pancit, pancit canton, canton, cup noodles, instant mami, ramyun, ramyeon, bihon, sotanghon, misua, miswa, spaghetti noodles, spaghetti pasta, pasta, macaroni',
+      'Lucky Me, Lucky Me Pancit Canton, Lucky Me Supreme, Nissin, Nissin Cup Noodles, Nissin Yakisoba, Payless, Payless Xtra Big, QuickChow, Quick Chow, Indomie, Samyang, Buldak, Shin Ramyun, Nongshim, Maggi, Royal Spaghetti, Fiesta Spaghetti'],
+    ['canned', 'canned goods', '🥫', 'conv sari super',
+      'canned goods, canned good, canned food, de lata, delata, sardines, sardinas, corned beef, canned tuna, tuna flakes, luncheon meat, meat loaf, meatloaf, vienna sausage, beef loaf, pork and beans, canned meat, canned fruits, fruit cocktail',
+      'Ligo, Ligo Sardines, 555, 555 Sardines, 555 Tuna, Mega Sardines, Argentina, Argentina Corned Beef, Century Tuna, CDO Karne Norte, CDO Corned Beef, Ma Ling, Spam, Purefoods Corned Beef, Libby’s, Hereford, Young’s Town, San Marino, Delimondo, Palm Corned Beef'],
+    ['frozen', 'hotdogs & frozen food', '🌭', 'super conv sari meat market',
+      'hotdog, hotdogs, hot dog, hot dogs, longganisa, longanisa, tocino, skinless longganisa, frozen goods, frozen food, nuggets, chicken nuggets, ham, bacon, embutido, frozen siomai, chorizo, sausage, sausages',
+      'Purefoods, Purefoods Tender Juicy, Tender Juicy, CDO Idol, Idol Cheesedog, Mekeni, Pampanga’s Best, Virginia Hotdog, Highlands Hotdog, King Sue, Fiesta Ham'],
+    ['rice', 'rice', '🍚', 'rice super market sari',
+      'rice, bigas, sinandomeng, dinorado, jasmine rice, malagkit, glutinous rice, brown rice, red rice, black rice, well milled rice, nfa rice, sack of rice, sako ng bigas, kaban ng bigas', ''],
+    ['eggs', 'eggs', '🥚', 'super sari market',
+      'egg, eggs, itlog, tray of eggs, tray ng itlog, salted egg, salted eggs, itlog na pula, itlog na maalat, duck egg, quail egg, quail eggs, itlog ng pugo, pugo', ''],
+    ['sbread', 'sliced bread', '🍞', 'conv super sari bakery',
+      'sliced bread, tasty bread, tasty, sandwich bread',
+      'Gardenia, Gardenia Classic, Gardenia Wheat, Pinoy Tasty, Marby, Walter Bread, Uncle George'],
+    ['ice', 'ice', '🧊', 'conv sari ice',
+      'ice, yelo, ice cubes, ice cube, tube ice, crushed ice, ice block, block ice, cubed ice, party ice', ''],
+    ['icecream', 'ice cream', '🍦', 'conv super sari',
+      'ice cream, icecream, sorbetes, dirty ice cream, ice candy, popsicle, popsicles, gelato, ice pop, ice drop',
+      'Selecta, Selecta Cornetto, Cornetto, Magnolia Ice Cream, Nestlé Ice Cream, Arce Dairy, Pinipig Crunch, Selecta Supreme'],
+    ['oil', 'cooking oil', '🫗', 'super sari market',
+      'cooking oil, mantika, vegetable oil, coconut oil, canola oil, palm oil, olive oil, corn oil',
+      'Minola, Baguio Oil, Golden Fiesta, Jolly Oil, Spring Oil, Simply Pure, Marca Leon'],
+    ['condiments', 'condiments & seasonings', '🧂', 'super sari market',
+      'condiments, soy sauce, toyo, vinegar, suka, fish sauce, patis, ketchup, catsup, banana ketchup, tomato sauce, spaghetti sauce, mayonnaise, mayo, oyster sauce, seasoning, seasonings, salt, asin, pepper, paminta, ground pepper, msg, vetsin, bagoong, sugar, asukal, brown sugar, white sugar, washed sugar',
+      'Datu Puti, Silver Swan, UFC Ketchup, UFC Banana Ketchup, Jufran, Del Monte, Del Monte Ketchup, Del Monte Spaghetti Sauce, Magic Sarap, Knorr, Knorr Cubes, Ajinomoto, Lady’s Choice, Mama Sita’s, Maggi Magic Sarap, Marca Piña, Lee Kum Kee, Papa Ketchup, Clara Ole, Hunt’s'],
+    ['baking', 'flour & baking supplies', '🧁', 'baking super market',
+      'flour, harina, all purpose flour, cake flour, bread flour, baking powder, baking soda, yeast, cocoa powder, cake mix, icing, fondant, baking supplies, baking ingredients, food coloring, gelatin, gulaman',
+      'Maya Cake Mix, Maya Hotcake Mix, Maya Hotcake, Pillsbury, Betty Crocker, Mr. Gulaman, Alsa'],
+    ['snacks', 'snacks & candies', '🍿', 'conv sari super',
+      'snacks, snack, chips, chichirya, sitsirya, junk food, junkfood, potato chips, crackers, biscuits, biskwit, candy, candies, kendi, chocolate, chocolates, tsokolate, wafer, wafers, peanuts, mani, popcorn, chicharon, chicharron, sitsaron, nuts, gummy, gummies, marshmallow, marshmallows, lollipop',
+      'Piattos, Nova Chips, Chippy, Oishi, Jack ’n Jill, Jack n Jill, SkyFlakes, Sky Flakes, Rebisco, Cream-O, Pringles, Lay’s, Clover Chips, Tortillos, Mr. Chips, Boy Bawang, Hansel Crackers, Fita, Choco Mucho, Cloud 9, Goya, Stik-O, Nips Chocolate, KitKat, Kit Kat, Toblerone, Snickers, Hershey’s, Ding Dong, Richeese, Nagaraya, V-Cut, Cheezy, Chiz Curls, Dewberry, Magic Flakes, Fudgee Barr, Presto Cream, Bingo Cookies, M&M’s, Mentos, Halls Candy, Maxx Candy, Choc Nut, Oreo, Hello Panda, Pocky, Yan Yan'],
+    ['cigs', 'cigarettes', '🚬', 'conv sari',
+      'cigarettes, cigarette, sigarilyo, yosi, cigs, tobacco, tabako, rolling paper',
+      'Marlboro, Marlboro Red, Marlboro Lights, Marlboro Ice Blast, Winston, Philip Morris, Camel, Mevius, Lucky Strike, Chesterfield, Pall Mall, Fortune Cigarettes, Hope Cigarettes, Mighty Cigarettes, Champion Cigarettes, More Cigarettes, Jackpot Cigarettes'],
+    ['vape', 'vapes', '💨', 'vape conv',
+      'vape, vapes, vape juice, e juice, ejuice, vape pod, vape pods, disposable vape, e cigarette, e cig, ecig, heated tobacco',
+      'IQOS, Heets, Relx, Flava'],
+    ['beer', 'beer & liquor', '🍺', 'conv liquor super sari',
+      'beer, beers, serbesa, liquor, alak, gin, rum, brandy, whisky, whiskey, vodka, wine, red wine, white wine, tequila, soju, lambanog, tuba, hard drinks, alcoholic drinks, inuman',
+      'San Miguel Beer, San Miguel Pale Pilsen, Pale Pilsen, San Mig Light, San Mig Apple, San Mig Zero, Red Horse, Red Horse Beer, Tanduay, Tanduay Ice, Tanduay Rhum, Emperador, Emperador Light, Ginebra, Ginebra San Miguel, GSM Blue, Alfonso Brandy, Alfonso Light, Fundador, Smirnoff, Smirnoff Mule, Absolut, Absolut Vodka, Jack Daniel’s, Johnnie Walker, Jose Cuervo, Jinro, Heineken, Corona Beer, Colt 45, Carlo Rossi, Novellino, Bacardi, Gilbey’s, Don Papa, Kulafu, Asahi, Tiger Beer, Budweiser, Cerveza Negra, Hennessy, Chivas Regal, Jägermeister'],
+    ['load', 'prepaid load', '📶', 'conv sari phone',
+      'load, eload, e load, prepaid load, cellphone load, regular load, promo load, data load, load promo, pasaload, globe load, smart load, tnt load, tm load, dito load, gomo load, sun load, load card, call card, prepaid card, loading station, load station', ''],
+    ['cashin', 'GCash & Maya cash-in', '📲', 'conv sari remit',
+      'cash in, cashin, cash out, cashout, gcash, gcash cash in, gcash cash out, maya cash in, paymaya, paymaya cash in, e wallet cash in, ewallet cash in, coins ph cash in', '', 1],
+    ['remit', 'remittance & padala', '💸', 'remit bayad conv',
+      'padala, pera padala, remittance, money transfer, send money, money remittance, remit, pawnshop, sangla', '', 1],
+    ['bills', 'bills payment', '🧾', 'bayad conv remit',
+      'bills payment, pay bills, bayad bills, pay electric bill, meralco bill, water bill, electric bill, pldt bill, bill payment, ecpay',
+      'Bayad Center, ECPay', 1],
+    ['gasoline', 'gasoline & diesel', '⛽', 'gas',
+      'gasoline, gas, gasolina, diesel, krudo, unleaded, premium gasoline, fuel, petrol, kerosene, gaas, gas station, gasoline station, gasolinahan', ''],
+    ['motoroil', 'motor oil', '🛢️', 'moto gas auto',
+      'motor oil, engine oil, oil change, change oil, langis, 2t oil, 2t, 4t oil, gear oil, brake fluid, coolant, atf, transmission fluid, grease',
+      'Castrol, Castrol Activ, Castrol Power1, Shell Advance, Shell Helix, Petron Sprint, Petron Blaze, Petron Rev X, Motul, Mobil 1, Havoline, Yamalube, Repsol, Liqui Moly, Zic, Ravenol'],
+    ['batteries', 'batteries', '🔋', 'conv sari hw super',
+      'battery, batteries, baterya, aa battery, aaa battery, aa batteries, aaa batteries, double a battery, triple a battery, 9v battery, button battery, watch battery, cr2032, rechargeable battery, rechargeable batteries',
+      'Eveready, Energizer, Duracell, Panasonic Battery, Maxell, GP Batteries, Camelion'],
+    ['carbatt', 'car & motorcycle batteries', '🚗', 'battery auto moto',
+      'car battery, car batteries, motorcycle battery, motor battery, battery charging, battery recharge, car battery charging',
+      'Motolite, Motolite Gold, Amaron, Outlast, Yuasa, Enduro, 3K Battery'],
+    ['fever', 'fever & pain relievers', '🤒', 'drug conv sari',
+      'paracetamol, fever medicine, gamot sa lagnat, lagnat, fever, pain reliever, pain relievers, painkiller, pain killer, gamot sa sakit ng ulo, sakit ng ulo, headache, headache medicine, migraine, ibuprofen, mefenamic, mefenamic acid, aspirin, naproxen, toothache, sakit ng ngipin, gamot sa sakit ng ngipin, dysmenorrhea, menstrual pain, muscle pain, body pain',
+      'Biogesic, Tempra, Calpol, Panadol, Alaxan, Alaxan FR, Medicol, Advil, Dolfenal, Flanax, Rexidol, Saridon, Tylenol, Ponstan, Skelan'],
+    ['cold', 'cough & cold medicine', '🤧', 'drug conv sari',
+      'cough medicine, cough syrup, gamot sa ubo, ubo, cough, colds, cold medicine, gamot sa sipon, sipon, flu, flu medicine, trangkaso, gamot sa trangkaso, sore throat, sakit ng lalamunan, lozenges, nasal spray, cough drops, stuffy nose',
+      'Neozep, Neozep Forte, Bioflu, Decolgen, Sinutab, Solmux, Ascof, Ascof Lagundi, Robitussin, Lagundi, Lagundi Syrup, Vicks, Vicks VapoRub, Vicks Formula 44, Tuseran, Symdex, Bactidol, Strepsils, Difflam, Fluimucil, Ambroxol, Mucosolvan, Carbocisteine, Disudrin'],
+    ['tummy', 'stomach medicine', '💊', 'drug conv sari',
+      'gamot sa tiyan, sakit ng tiyan, stomach ache, stomachache, stomach pain, diarrhea, diarrhoea, lbm, loose bowel, loose bowel movement, pagtatae, acidity, hyperacidity, antacid, heartburn, constipation, gas pain, kabag, oresol, ors, oral rehydration salts, rehydration salts, vomiting, nausea, motion sickness',
+      'Kremil-S, Kremil S, Diatabs, Imodium, Erceflora, Buscopan, Gaviscon, Omeprazole, Loperamide, Dulcolax, Smecta, Hydrite, Motilium, Maalox, Bonamine, Dramamine, Gastrolyte'],
+    ['allergy', 'allergy medicine', '💊', 'drug conv',
+      'allergy, allergies, allergy medicine, gamot sa allergy, antihistamine, rashes, rash, pantal, itchiness, hives, allergic rhinitis',
+      'Cetirizine, Allerkid, Zyrtec, Claritin, Loratadine, Benadryl, Iterax, Virlix, Allerta'],
+    ['vitamins', 'vitamins & supplements', '💊', 'drug super conv',
+      'vitamins, vitamin, vitamin c, multivitamins, multivitamin, ascorbic acid, bitamina, vitamin b complex, vitamin b, vitamin e, vitamin d, zinc, iron supplement, ferrous sulfate, food supplement, supplements, supplement, suplemento, fish oil, omega 3, calcium, collagen',
+      'Enervon, Enervon C, Ceelin, Ceelin Plus, Poten-Cee, Potencee, Fern-C, Fern C, Cecon, Centrum, Stresstabs, Conzace, Myra E, Myra 300E, Appebon, Propan, Cherifer, Growee, Tiki-Tiki, Tiki Tiki, Nutrilin, ImmunPro, Revicon, Berocca, Sodium Ascorbate, Fern-D, Neurobion, Caltrate, Obimin'],
+    ['firstaid', 'first aid & health supplies', '🩹', 'drug conv sari',
+      'first aid, first aid kit, bandage, bandages, band aid, bandaid, gauze, cotton, cotton balls, povidone iodine, hydrogen peroxide, agua oxigenada, plaster, medical tape, thermometer, digital thermometer, face mask, facemask, mask, masks, surgical mask, kn95, n95, rubbing alcohol, isopropyl alcohol, ethyl alcohol, alcohol, hand sanitizer, sanitizer, alcohol gel, gloves, surgical gloves, ointment, liniment, oil liniment, blood pressure monitor, bp monitor, glucometer, pregnancy test, pt kit, nebulizer, crutches, wheelchair',
+      'Betadine, Green Cross, Casino Alcohol, Band-Aid, Hansaplast, Micropore, Efficascent Oil, Efficascent, Katinko, Salonpas, Omega Pain Killer, Tiger Balm, White Flower, Omron'],
+    ['toiletries', 'toiletries & personal care', '🧴', 'conv sari super drug',
+      'soap, sabon, bath soap, body wash, shampoo, conditioner, toothpaste, toothbrush, sipilyo, deodorant, deo, tawas, lotion, body lotion, sunscreen, sunblock, feminine wash, sanitary napkin, sanitary napkins, napkin, pads, panty liner, panty liners, razor, shaving cream, cotton buds, cologne, perfume, baby powder, toiletries, mouthwash, dental floss, insect repellent, mosquito repellent, hair gel, hair wax, pomade, hair dye, facial wash, face wash, petroleum jelly',
+      'Safeguard, Palmolive, Dove, Lux, Head & Shoulders, Head and Shoulders, Sunsilk, Creamsilk, Pantene, Clear Shampoo, Rejoice, Colgate, Close Up, Closeup, Hapee, Rexona, Nivea, Whisper, Modess, Charmee, Silka, Likas Papaya, Kojie San, Kojic Soap, Gillette, Johnson’s, Johnson’s Baby, Cetaphil, Vaseline, Pond’s, Eskinol, Off Lotion, Gatsby, Bioderm, Bench Body Spray, Master Facial Wash, Human Nature, Dr. Wong, Block & White, Listerine, Oral-B, Sensodyne, Kotex, Carefree, Protex, Bioré, Garnier, Olay'],
+    ['laundry', 'laundry & cleaning supplies', '🧺', 'super conv sari hw',
+      'detergent, detergents, laundry detergent, laundry soap, laundry powder, laundry bar, sabon panlaba, panlaba, fabric conditioner, fabcon, fabric softener, bleach, dishwashing liquid, dishwashing, dishwashing paste, dish soap, sabon panghugas, disinfectant, toilet cleaner, toilet bowl cleaner, floor wax, muriatic acid, garbage bag, garbage bags, trash bag, trash bags, sponge, scrubber, cleaning supplies, insecticide, insect spray, mosquito spray, mosquito coil, katol, rat poison, air freshener, glass cleaner, mop, walis, walis tambo, walis tingting, broom, dustpan, pandakot',
+      'Ariel, Tide, Surf, Breeze, Downy, Champion Detergent, Pride Detergent, Wings Detergent, Calla, Del Fabric Conditioner, Zonrox, Axion, Joy Dishwashing, Lysol, Domex, Mr. Muscle, Baygon, Raid, Glade, Ambi Pur, Surf Powder, Tide Bar'],
+    ['tissue', 'tissue & wipes', '🧻', 'conv sari super',
+      'tissue, tissues, tissue paper, toilet paper, toilet tissue, bathroom tissue, paper towel, paper towels, wet wipes, baby wipes, wipes, table napkin, facial tissue, tisyu',
+      'Sanicare, Femme, Kleenex, Cleene, Belle Tissue'],
+    ['petfood', 'pet food & supplies', '🐾', 'pet agri super vet',
+      'dog food, cat food, pet food, puppy food, kitten food, dog treats, cat treats, cat litter, litter sand, dog shampoo, pet shampoo, dog vitamins, pet vitamins, dewormer, deworming, tick and flea, anti tick, flea treatment, dog leash, pet supplies',
+      'Pedigree, Whiskas, Royal Canin, Friskies, Vitality Dog Food, Top Breed, Special Dog, Special Cat, Aozi, SmartHeart, Nutri Chunks, Power Dog, Frontline, Bravecto, NexGard, Cuties Catz'],
+    ['feeds', 'animal feeds', '🌾', 'agri pet',
+      'feeds, animal feeds, chicken feeds, hog feeds, pig feeds, fish feeds, bird feeds, darak, rice bran, poultry feeds, gamefowl feeds, fighting cock feeds, manok feeds, layer feeds, starter feeds',
+      'B-Meg, Bmeg, Thunderbird, Pilmico, Uno Feeds, Vitarich'],
+    ['school', 'school & office supplies', '✏️', 'school sari conv dept',
+      'school supplies, office supplies, notebook, notebooks, ballpen, ball pen, ballpens, pen, pens, pencil, pencils, bond paper, crayons, folder, envelope, art materials, pad paper, yellow pad, intermediate pad, graphing paper, eraser, sharpener, ruler, scissors, glue stick, colored paper, cartolina, manila paper, illustration board, marker, markers, highlighter, correction tape, stapler, staple wire, paper clip, long brown envelope, short bond paper, long bond paper, a4 bond paper, index card, sticky notes, coloring book',
+      'Panda Ballpen, HBW, Pilot Pen, Mongol, Mongol Pencil, Faber-Castell, Crayola, Bic, Stabilo, Sharpie, Pentel, Elmer’s Glue, Veco, Hard Copy Bond Paper'],
+    ['candles', 'candles, matches & lighters', '🕯️', 'conv sari hw',
+      'candle, candles, kandila, matches, posporo, lighter, lighters, lighter fluid, emergency candle', ''],
+    ['charcoal', 'charcoal & firewood', '🔥', 'sari market hw',
+      'charcoal, uling, firewood, panggatong, kahoy panggatong, briquettes', ''],
+    ['flashlight', 'flashlights & emergency lights', '🔦', 'hw conv dept',
+      'flashlight, flashlights, flash light, torch, emergency light, emergency lights, rechargeable lamp, rechargeable light, solar light, headlamp',
+      'Firefly, Akari, Omni Flashlight'],
+    ['rain', 'umbrellas & raincoats', '☔', 'conv dept hw',
+      'umbrella, umbrellas, payong, raincoat, raincoats, kapote, rain boots, bota, poncho, rain poncho', ''],
+    ['babycare', 'baby essentials', '🍼', 'baby drug dept super',
+      'feeding bottle, baby bottle, baby bottles, pacifier, tsupon, baby oil, baby lotion, baby shampoo, teether, baby bath, bottle sterilizer',
+      'Pigeon Feeding Bottle, Avent, Philips Avent, Tollyjoy']
+  ];
+  /* real words that are one letter away from a brand here: never "fixed" ("nissan" is not a typo of Nissin) */
+  var NOFIX = ' aaron advent agent akali alaman alaskan alberta alliances amari amazon anion anvil arent argentine aries asami ascot atari avant avert axiom bagon bandaged bangon barbecued biome biscuit bonne bonny breezy callan calle calls cally cameo carla carmel carolina certainly charmed charmer cheeky cheery cheesy chocolat choppy cilla cleese clotting clutches collage collages collate commuter commuters computed computes condensate condensed condiment condition conditional conditioned conditions constitution continents cracker crunches deterrent dingdong disinfecting domed domes donny dowdy downey downs dowry dryers electrician endure energized enveloped flavia friedrich garber garner glare glaze glide grade grower hants haunts heats heels hennessey hertford herts highlight highlighted highlights hints huggins hunks hurts hydrate hydride hyperactivity inferior limitation linton lipon liston maggie magsi maigi mailing maling marcy marky marry marty maxwell medical mentor mentors miranda models modest mogul moody mooney moons mosul motel motorsports nested nissan nissen niven outcast outkast pacified pagtatag painting pangakong pangatlong panggabing papers pasties picky pimlico pointing pondo porky pounds professor propane refrigerate refrigerated refrigeration rejoiced resistance sadyang saksi samang sanitize sanitized sarsa sayang scissor scrubbed selects sharpe sharpened shing shippers silks silky silva silya similar siting sitka skippers sling slippery spite spritz stickers stine stingy stink stint string stung suing supplemental supplemented swing tempera tempura tortillas underpass unloaded vices vicki vicky whimper whisker winton youngstown zesty ';
+  Object.keys(SHOPK).forEach(function(k){ SHOPK[k].ph = SHOPK[k][3].split(',').map(norm).filter(Boolean); });
+  PRODUCTS = PRODUCTS.map(function(a){
+    var p = { k:a[0], name:a[1], em:a[2], kinds:a[3].split(' '), svc:!!a[6], keys:[] }, seen = {};
+    function add(list, brand){
+      String(list || '').split(',').forEach(function(w){ var t = w.trim(), n = norm(t); if (!n || seen[n]) return; seen[n] = 1; p.keys.push({ ph:n, label:t, brand:brand }); });
+    }
+    add(a[4], false); add(a[5], true);
+    p.ph = p.keys.map(function(k){ return k.ph; });
+    p.same = p.ph.filter(function(x){ return x.length >= 4; });   // "same kind of thing" for BringMe posts (not "gas", "ice", "pen")
+    return p;
+  });
+  function cap1(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* which product a search is about: whole phrases first (the last word counts most), then a brand you're still typing */
+  function productOf(nq){
+    if (!nq) return null;
+    var padded = ' ' + nq + ' ', toks = nq.split(' '), chunks = [], best = null, top = 0;
+    for (var j = 0; j < toks.length; j++) chunks.push(toks.slice(j).join(' '));
+    PRODUCTS.forEach(function(p){
+      p.keys.forEach(function(k){
+        var s = 0, typing = false;
+        if (hasPh(padded, k.ph)) {
+          s = 10 + k.ph.length;
+          var end = padded.lastIndexOf(' ' + k.ph) + k.ph.length + 1;
+          if (padded.slice(end).replace(/^(s|es)/,'').trim() === '') s += 6;
+        } else {
+          for (var c = 0; k.brand && c < chunks.length; c++) {   // a brand you're still typing: "wilk" → Wilkins (not a whole word: "petron" isn't "Petron Sprint")
+            var ch = chunks[c];
+            if (ch.length >= 4 && k.ph.length > ch.length && k.ph.indexOf(ch) === 0 && k.ph.charAt(ch.length) !== ' ') { s = ch.length; typing = true; break; }
+          }
+        }
+        if (s > top) { top = s; best = { p:p, sc:s, label:k.label, brand:k.brand, typing:typing, fuzzy:false }; }
+      });
+    });
+    return best;
+  }
+  /* typos: a brand one letter off is fixed for you ("wilkens" → Wilkins); anything else is only a "Did you mean …?" */
+  function dl(a, b, max){   // Damerau–Levenshtein distance (stops once it's past max)
+    var la = a.length, lb = b.length, i, j;
+    if (Math.abs(la - lb) > max) return max + 1;
+    var d = [];
+    for (i = 0; i <= la; i++) { d[i] = [i]; }
+    for (j = 1; j <= lb; j++) d[0][j] = j;
+    for (i = 1; i <= la; i++) {
+      var low = 99;
+      for (j = 1; j <= lb; j++) {
+        var v = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) v = Math.min(v, d[i-2][j-2] + 1);
+        d[i][j] = v; if (v < low) low = v;
+      }
+      if (low > max) return max + 1;
+    }
+    return d[la][lb];
+  }
+  function fuzzyOf(nq){
+    var m = meaningful(nq); if (!m.length) return null;
+    var qs = [m.join(' ')].concat(m.length > 1 ? m : []), best = null;
+    function consider(s, ph, brand, make){
+      if (s.length < 5 || s.charAt(0) !== ph.charAt(0) || ph.length < (brand ? 5 : 8)) return;
+      var max = ph.length >= 10 ? 2 : 1, d = dl(s, ph, max);
+      if (d < 1 || d > max) return;
+      var auto = brand && ((d === 1 && ph.length >= 7) || (d === 2 && ph.length >= 10));
+      if (!best || d < best.d || (d === best.d && auto && !best.auto) || (d === best.d && auto === best.auto && ph.length > best.len)) best = make(d, auto);
+    }
+    qs.forEach(function(s){
+      if (NOFIX.indexOf(' ' + s + ' ') >= 0) return;
+      PRODUCTS.forEach(function(p){ p.keys.forEach(function(k){
+        consider(s, k.ph, k.brand, function(d, auto){ return { p:p, sc:0, label:k.label, brand:k.brand, fuzzy:true, auto:auto, d:d, len:k.ph.length, q:k.label, what:p.name }; });
+      }); });
+      GROUPS.forEach(function(g){ g.ph.forEach(function(ph){
+        consider(s, ph, false, function(d){ return { g:g, label:ph, fuzzy:true, auto:false, d:d, len:ph.length, q:ph, what:g.label }; });
+      }); });
+    });
+    return best;
+  }
+  /* a product + the kind of shop picked → looks like a word group to the rest of the Finder */
+  function pseudo(p, k){
+    var K = SHOPK[k] || SHOPK[p.kinds[0]];
+    return { k:'p:' + p.k, em:p.em, label:K[1].toLowerCase(), g:K[2], ph:p.ph, same:p.same, prod:p };
+  }
+  /* a BringMe shop of a kind that usually sells it (a sari-sari store for "wilkins"): "may have it" */
+  function mayHave(s){
+    if (!F.prod) return 0;
+    var t = ' ' + norm([s.name, s.category, (s.categories || []).join(' '), s.catSub, s.sells || s.desc].join(' ')) + ' ';
+    return F.prod.p.kinds.some(function(k){ return SHOPK[k].ph.some(function(w){ return hasPh(t, w); }); }) ? 0.5 : 0;
+  }
+  function classify(){
+    var nq = F.nq, prev = F.prod, out = {};
+    F.prod = null; F.sug = null; F.grp = null;
+    if (nq) {
+      var g = aboutOf(nq, out), p = productOf(nq);
+      if (p && (!g || p.sc > out.sc || (p.sc === out.sc && !p.typing))) F.prod = p;   // a tie while still typing: the word group ("chick" → chicken)
+      else if (g) F.grp = g;
+      if (!F.prod && !F.grp) {
+        var f = fuzzyOf(nq);
+        if (f && f.auto) F.prod = f; else if (f) F.sug = f;
+      }
+    }
+    if (F.prod) {
+      if (!prev || prev.p !== F.prod.p || F.prod.p.kinds.indexOf(F.kind) < 0) F.kind = F.prod.p.kinds[0];
+      F.grp = pseudo(F.prod.p, F.kind);
+    } else F.kind = null;
+    F.broad = (F.prod && F.prod.fuzzy) ? meaningful(nq).length === 1 : isBroad(nq, F.grp);
+    F.mq = (F.prod && F.prod.fuzzy) ? norm(F.prod.label) : nq;   // BringMe posts are matched with the fixed word ("wilkens" → wilkins)
+  }
+  function aboutHTML(){
+    var P = F.prod;
+    if (P) {
+      var p = P.p, said = P.brand || P.fuzzy;
+      var line = said ? '💡 ' + (P.fuzzy ? 'Showing ' : '') + '<b>' + E(P.label) + '</b> — ' + E(p.name) : p.em + ' <b>' + E(cap1(p.name)) + '</b>';
+      return '<div class="bmf-about bmf-prod"><div class="bmf-pl">' + line + ' · ' + (p.svc ? 'usually done at:' : 'usually sold at:') + '</div>' +
+        '<div class="bm-tools bmf-kinds" role="group" aria-label="' + (p.svc ? 'Places that usually do it' : 'Shops that usually sell it') + '">' +
+        p.kinds.map(function(k){ var K = SHOPK[k], on = F.kind === k;
+          return '<button type="button" class="bm-chip' + (on ? ' active' : '') + '" data-kind="' + k + '" aria-pressed="' + on + '">' + K[0] + ' ' + E(K[1]) + '</button>'; }).join('') + '</div></div>';
+    }
+    if (F.grp) return '<div class="bmf-about">' + F.grp.em + ' Showing ' + E(F.grp.label) + ' too</div>';
+    if (F.sug) return '<div class="bmf-about bmf-sug">💡 Did you mean <button type="button" class="bmf-link" data-q="' + E(F.sug.q) + '">' + E(F.sug.label) + '</button>? <span>(' + E(F.sug.what) + ')</span></div>';
+    if (meaningful(F.nq).join('').length >= 4 && !F.bm.shops.length && !F.bm.items.length && ['ok', 'err', 'nomap', 'cap'].indexOf(F.g.state) >= 0)
+      return '<div class="bmf-tip">Not finding it? If it’s a brand, try what it is too — like “bottled water”.</div>';
+    return '';
+  }
+  /* demo only: pretend shop names for each kind of shop (index v21.5) */
+  var KIND_SAMPLES = { conv:['Kanto Convenience Mart','Corner 24/7 Store','QuickStop Mini Mart','Bantay Convenience Store'],
+                       super:['Bayanihan Supermarket','Masagana Grocery','Sulit Supermart'],
+                       sari:['Aling Rosa Sari-Sari Store','Mang Ben Tindahan','Tres Marias Sari-Sari'],
+                       drug:['Lunas Pharmacy','Health First Drugstore','Kalinga Drugstore','Sigla Botika'],
+                       station:['Linis Water Refilling Station','AquaPure Refilling','Crystal Drops Water Station'] };
+
   /* which group a search is about: whole phrases first, the last word counts most ("banana bread" → bakery) */
-  function aboutOf(nq){
+  function aboutOf(nq, out){
+    if (out) out.sc = 0;
     if (!nq) return null;
     var padded = ' ' + nq + ' ', toks = nq.split(' '), last = toks[toks.length - 1], best = null, bestScore = 0;
     GROUPS.forEach(function(g){
@@ -13741,12 +14050,13 @@ function urfPost(){
           var end = padded.lastIndexOf(' ' + p) + p.length + 1;   // phrase ends at the last word?
           if (padded.slice(end).replace(/^(s|es)/,'').trim() === '') s += 6;
           if (s > sc) sc = s;
-        } else if (last.length >= 4 && p.split(' ').some(function(w){ return w.indexOf(last) === 0; })) {
+        } else if (last.length >= 4 && p.indexOf(last) === 0) {   // index v21.5: the start of the phrase only
           if (last.length > sc) sc = last.length;                // still typing: "compu" → computer
         }
       });
       if (sc > bestScore) { bestScore = sc; best = g; }
     });
+    if (out) out.sc = bestScore;
     return best;
   }
   /* broad = one kind of thing ("bread", "computer shop"), not a specific item ("banana bread", "rtx 3060") */
@@ -13776,7 +14086,7 @@ function urfPost(){
   }
 
   /* ---------- state ---------- */
-  var F = { q:'', nq:'', grp:null, broad:false, km:KM_DEFAULT, open:false, panel:false, top:false, more:{},
+  var F = { q:'', nq:'', grp:null, prod:null, kind:null, sug:null, broad:false, km:KM_DEFAULT, open:false, panel:false, top:false, more:{},
             bm:{ shops:[], items:[], asks:[] },
             g:{ state:'idle', list:[], far:[], err:'', phrase:'', sample:false } };
   var QKEY = DEMO ? 'bmdemo_gq' : 'bm_gq';   // today's Google searches on this device
@@ -13791,18 +14101,18 @@ function urfPost(){
       return i === m.length - 1 && w.length >= 3 && pt.indexOf(' ' + w) >= 0;   // the word still being typed
     });
     if (all) return 3 + (m.every(function(w){ return hasPh(tt, w) || tt.indexOf(' ' + w) >= 0; }) ? 1 : 0);
-    if (grp && grp.ph.some(function(p){ return hasPh(pt, p); })) return 1;          // same kind of thing ("pandesal" for "bread")
+    if (grp && (grp.same || grp.ph).some(function(p){ return hasPh(pt, p); })) return 1;          // same kind of thing ("pandesal" for "bread")
     return 0;
   }
   function bmSearch(){
-    var at = me(), nq = F.nq, grp = F.grp, lim = F.km;
+    var at = me(), nq = F.mq || F.nq, grp = F.grp, lim = F.km;   // index v21.5: F.mq = the fixed word
     var out = { shops:[], items:[], asks:[] };
     if (!nq || !at) { F.bm = out; return; }
     arr('stores').forEach(function(s){
       var sells = [s.sells || s.desc || '', s.category || '', s.itemNames || ''].filter(Boolean).join(' · ');   // index v14: + category + items at the shop
-      var sc = score([s.name, sells].join(' '), s.name, nq, grp); if (!sc) return;
+      var sc = score([s.name, sells].join(' '), s.name, nq, grp) || mayHave(s); if (!sc) return;   // index v21.5: + a kind of shop that usually sells it
       var d = dist(at, s.lat, s.lng); if (d > lim) return;
-      out.shops.push({ x:s, sc:sc, d:d, why:sells });
+      out.shops.push({ x:s, sc:sc, d:d, why:sells, may:sc < 1 });
     });
     arr('listings').forEach(function(l){
       if (l.type && l.type !== 'sell') return;
@@ -13848,15 +14158,16 @@ function urfPost(){
   }
   function gRun(force){
     clearTimeout(tG);
-    var at = me(), phrase = gPhrase();
+    var at = me(), phrase = gPhrase(), wasSample = F.g.sample;
     F.g.sample = false;
     if (!F.nq) { F.g.state = 'idle'; F.g.list = []; F.g.far = []; clearPins(); return render(); }
     if (!at) { F.g.state = 'noloc'; return render(); }
-    if (!force && F.bm.shops.length >= G_AUTO_MAX_BM_SHOPS) { F.g.state = 'skip'; return render(); }
+    if (!force && F.bm.shops.filter(function(r){ return r.sc >= 1; }).length >= G_AUTO_MAX_BM_SHOPS) { F.g.state = 'skip'; return render(); }
     var key = gKey(phrase, at), hit = gCache.get(key);
     F.g.phrase = phrase;
     if (hit && Date.now() - hit.t < G_TTL) { F.g.state = 'ok'; setG(hit.list.map(function(p){ p.d = dist(at, p.lat, p.lng); return p; })); return render(); }
-    if (!placesReady()) { F.g.state = 'nomap'; F.g.list = []; F.g.far = []; clearPins(); return render(); }
+    if (sameShown(key)) { F.g.state = 'ok'; drawPins(); return render(); }   // index v21.5: already on screen
+    if (!placesReady()) { if (DEMO && wasSample) return sampleG(); F.g.state = 'nomap'; F.g.list = []; F.g.far = []; clearPins(); return render(); }
     if (capUsed() >= G_DAILY_CAP) { F.g.state = 'cap'; return render(); }
     var seq = ++gSeq;
     F.g.state = 'loading'; render();
@@ -13869,7 +14180,7 @@ function urfPost(){
     Promise.resolve(p).then(function(res){
       if (seq !== gSeq) return;
       var list = ((res && res.places) || []).map(function(x){ return toPlace(x, at); }).filter(Boolean);
-      F.g.state = 'ok'; setG(list); render();
+      F.g.state = 'ok'; F.g.key = key; F.g.t = Date.now(); setG(list); render();
     }).catch(function(e){
       if (seq !== gSeq) return;
       F.g.state = 'err'; F.g.err = String((e && (e.message || e.code)) || e || 'error').slice(0, 220);
@@ -13877,10 +14188,13 @@ function urfPost(){
       console.warn('[BringMe] Google Maps shop search failed:', e);
     });
   }
+  // index v21.5: the same Google search (same words, area, km, open now) is already on screen — keep it, don't pay for it again
+  function sameShown(key){ return !!key && F.g.key === key && Date.now() - (F.g.t || 0) < G_SAME_MS && !!(F.g.list.length || F.g.far.length); }
   function gSchedule(){
     clearTimeout(tG);
     if (!F.nq) return gRun();
-    var known = !!F.grp, len = F.nq.replace(/ /g,'').length;
+    var at0 = me(); if (at0 && sameShown(gKey(gPhrase(), at0))) { F.g.state = 'ok'; return; }
+    var known = !!F.grp && !(F.prod && F.prod.typing), len = F.nq.replace(/ /g,'').length;
     if (!known && len < 4) { F.g.state = 'type'; return; }
     F.g.state = 'wait';
     tG = setTimeout(function(){ gRun(false); }, known ? G_WAIT_KNOWN : G_WAIT_OTHER);
@@ -13893,7 +14207,7 @@ function urfPost(){
                   computer:['Bit & Byte Computer Center','PC Corner IT Shop','Circuit Computer Supply','Megabit Computers','NetPoint PC & Laptop'],
                   phone:['Signal Cellphone Center','Load Up Mobile Shop','Celltech Accessories','Pocket Phone Store'],
                   pharmacy:['Lunas Pharmacy','Health First Drugstore','Kalinga Drugstore','Sigla Botika'] };
-    var list = (names[F.grp && F.grp.k] || ['Shop that may sell “' + F.q.trim().slice(0, 30) + '”', 'Second sample shop', 'Third sample shop']).map(function(n, i){
+    var list = ((F.prod && KIND_SAMPLES[F.kind]) || names[F.grp && F.grp.k] || ['Shop that may sell “' + F.q.trim().slice(0, 30) + '”', 'Second sample shop', 'Third sample shop']).map(function(n, i){
       var ang = (i * 73 + 20) * Math.PI / 180, r = 0.004 + i * 0.006;
       var lat = at.lat + r * Math.sin(ang), lng = at.lng + r * Math.cos(ang);
       return { id:'sample' + i, name:'Sample · ' + n, addr:'Sample address — not a real shop', kind:F.grp ? F.grp.g.charAt(0).toUpperCase() + F.grp.g.slice(1) : 'Shop',
@@ -13949,9 +14263,7 @@ function urfPost(){
     return '<div class="bmf-iw"><div class="bmf-iw-name">' + E(p.name) + '</div>' +
       (p.kind ? '<div class="bmf-iw-kind">' + E(p.kind) + (p.status === 'CLOSED_TEMPORARILY' ? ' · <b>Temporarily closed</b>' : '') + '</div>' : '') +
       '<div class="bmf-iw-addr">📍 ' + E(p.addr || 'No address') + ' · ' + km(p.d) + '</div>' +
-      '<div class="bmf-iw-note">Not on BringMe yet. Add it so neighbors can vouch for it, list what it sells and fix its details.</div>' +
-      '<div class="bmf-iw-acts"><button type="button" class="bmf-iw-add" onclick="bmFinder.add(' + i + ')">➕ Quick add to BringMe</button>' +
-      '<button type="button" onclick="bmFinder.dir(' + i + ')">🧭 Directions</button>' +
+      '<div class="bmf-iw-acts"><button type="button" onclick="bmFinder.dir(' + i + ')">🧭 Directions</button>' +
       (p.url ? '<a href="' + E(p.url) + '" target="_blank" rel="noopener">Google Maps ↗</a>' : '') + '</div>' +
       '<div class="bmf-attr">' + (F.g.sample ? 'Sample — not from Google' : 'Google Maps') + '</div></div>';
   }
@@ -13965,7 +14277,7 @@ function urfPost(){
       '<button type="button" class="bmf-pill" id="bmf-pill" hidden></button>' +
       '<div class="bmf-panel" id="bmf-panel" hidden><div class="bmf-body" id="bmf-body"></div></div>' +
       '<div class="bmf-bar"><span class="bmf-ic" aria-hidden="true">🔍</span>' +
-      '<input id="bmf-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Search shops, items, food…" aria-label="Search BringMe and nearby shops" aria-controls="bmf-panel">' +
+      '<input id="bmf-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Search a product, brand or shop…" aria-label="Search BringMe and nearby shops" aria-controls="bmf-panel">' +
       '<button type="button" class="bmf-x" id="bmf-x" hidden aria-label="Clear the search">✕</button>' +
       '<button type="button" class="bmf-go" id="bmf-go">Search</button></div>';
     document.body.appendChild(root);
@@ -14032,19 +14344,19 @@ function urfPost(){
   function onType(){
     F.q = inp.value; F.nq = norm(F.q);
     xbtn.hidden = !F.q;
-    F.grp = aboutOf(F.nq); F.broad = isBroad(F.nq, F.grp); F.more = {};
+    classify(); F.more = {};   // index v21.5
     if (!F.panel) expand();
     clearTimeout(tB);
     tB = setTimeout(function(){ bmSearch(); gSchedule(); render(); }, 120);
   }
   function runNow(){
     if (!inp.value.trim()) { inp.focus(); return; }
-    F.q = inp.value; F.nq = norm(F.q); F.grp = aboutOf(F.nq); F.broad = isBroad(F.nq, F.grp);
+    F.q = inp.value; F.nq = norm(F.q); classify();
     remember(F.q.trim());
     bmSearch(); expand(); gRun(true);
   }
   function clearAll(){
-    inp.value = ''; F.q = ''; F.nq = ''; F.grp = null; xbtn.hidden = true;
+    inp.value = ''; F.q = ''; F.nq = ''; F.mq = ''; F.grp = null; F.prod = null; F.kind = null; F.sug = null; xbtn.hidden = true;
     F.bm = { shops:[], items:[], asks:[] }; F.g = { state:'idle', list:[], far:[], err:'', phrase:'', sample:false };
     clearPins(); try { if (typeof infoWindow !== 'undefined' && infoWindow) infoWindow.close(); } catch(e){}
     gSeq++; clearTimeout(tG);
@@ -14078,6 +14390,7 @@ function urfPost(){
       var s = r.x;
       var meta = '<span class="bmf-tag ' + (s.official ? 'bmf-t-ok' : 'bmf-t-cm') + '">' + (s.official ? '✅ Official' : '👥 Community') + '</span>' +
                  (s.vouchN ? '<span class="bmf-tag bmf-t-ok">✓ ' + s.vouchN + ' vouched</span>' : '') +   // index v14
+                 (r.may ? '<span class="bmf-tag bmf-t-may">May have it</span>' : '') +   // index v21.5
                  E(snippet(r.why, F.nq, F.grp) || s.address || '');
       return row('s', i, E(s.catEmoji || s.emoji || '🏪'), 'bmf-tone-green', E(s.name), meta, '<span class="bmf-dist">' + km(r.d) + '</span>');
     }));
@@ -14124,22 +14437,18 @@ function urfPost(){
             '<span class="bmf-meta">' + (linked(p) ? '<span class="bmf-tag bmf-t-ok">✓ On BringMe</span>' : '') + (p.kind ? '<span class="bmf-tag bmf-t-g">' + E(p.kind) + '</span>' : '') +
             (p.status === 'CLOSED_TEMPORARILY' ? '<span class="bmf-tag bmf-t-urg">Temporarily closed</span>' : '') + E(p.addr) + '</span></span>' +
             '<span class="bmf-side"><span class="bmf-dist">' + km(p.d) + '</span></span></button>' +
-            (linked(p) ? '' : '<button type="button" class="bmf-act bmf-qadd" data-qadd="' + i + '" aria-label="Quick add ' + E(p.name) + ' to BringMe">➕<small>Add</small></button>') +   // index v20
             '<button type="button" class="bmf-act" data-dir="' + i + '" aria-label="Directions to ' + E(p.name) + '">🧭</button></div>';
         }).join('') + '</div>';
         if (list.length > 1) inner += '<button type="button" class="bmf-more" data-act="all">📍 Show them all on the map</button>';
       }
     }
-    var title = F.g.sample ? 'Sample shops (not real)' : (F.bm.shops.length ? 'More shops near you' : 'Shops near you');
+    var title = F.g.sample ? 'Sample shops (not real)' : (F.prod ? SHOPK[F.kind][1] + ' near you' : (F.bm.shops.length ? 'More shops near you' : 'Shops near you'));
     var count = st === 'ok' ? (g.list.length || g.far.length) : null;
     return sec('🗺️', E(title), count, '<div class="bmf-gwrap"><div class="bmf-attr">' + (F.g.sample ? 'Sample — not from Google' : 'Google Maps') + '</div>' + inner + '</div>', ' bmf-g');
   }
   function emptyHTML(){
     if (F.bm.shops.length || F.bm.items.length || F.bm.asks.length) return '';
-    return '<div class="bmf-empty"><div class="bmf-empty-t">Nobody on BringMe has posted “' + E(F.q.trim().slice(0, 40)) + '” nearby yet.</div>' +
-      '<div class="bmf-empty-s">Have it, or know a shop that sells it? Be the first to post it.</div>' +
-      '<div class="bmf-empty-acts"><button type="button" class="bmf-btn bmf-btn-sell" data-act="sell">🏷️ List an item</button>' +
-      '<button type="button" class="bmf-btn bmf-btn-store" data-act="store">🏪 Post a shop</button></div></div>';
+    return '<div class="bmf-none">Nothing on BringMe for “' + E(F.q.trim().slice(0, 40)) + '” nearby yet.</div>';   // index v21.5: answers, not "post it" buttons
   }
   function chipsHTML(){
     return '<div class="bm-tools bmf-chips" role="group" aria-label="Search area">' +
@@ -14147,12 +14456,12 @@ function urfPost(){
       '<button type="button" class="bm-chip' + (F.open ? ' active' : '') + '" data-open="1" aria-pressed="' + F.open + '">🟢 Open now</button></div>';
   }
   function startHTML(){
-    var h = history(), tries = [['🥖','bread'],['💊','medicine'],['💻','computer'],['📱','phone charger'],['💧','water refill'],['🔨','hardware']];
+    var h = history(), tries = [['🥖','bread'],['💊','biogesic'],['💧','wilkins'],['📱','phone charger'],['🧊','yelo'],['🔨','hardware']];
     var out = '<div class="bmf-start">';
     if (h.length) out += '<div class="bmf-label">Recent</div><div class="bmf-tries">' + h.map(function(q){ return '<button type="button" class="bm-chip bmf-try" data-q="' + E(q) + '">🕘 ' + E(q) + '</button>'; }).join('') +
       '<button type="button" class="bmf-link" data-act="clearhist">Clear</button></div>';
     out += '<div class="bmf-label">Try</div><div class="bmf-tries">' + tries.map(function(t){ return '<button type="button" class="bm-chip bmf-try" data-q="' + E(t[1]) + '">' + t[0] + ' ' + E(t[1]) + '</button>'; }).join('') + '</div>';
-    out += '<div class="bmf-hint">Finds shops and posts on BringMe first, then shops on Google Maps near you.</div></div>';
+    out += '<div class="bmf-hint">Finds shops and posts on BringMe first, then shops near you on Google Maps. Brands and Filipino words work too: “wilkins” finds stores that sell bottled water.</div></div>';
     return out;
   }
   function render(){
@@ -14161,7 +14470,7 @@ function urfPost(){
     if (!F.nq) { body.innerHTML = startHTML(); return; }
     var head = '<div class="bmf-head"><div class="bmf-ttl">Near you · “' + E(F.q.trim().slice(0, 40)) + '”</div>' +
       '<button type="button" class="bmf-close" data-act="close" aria-label="Hide results">✕</button></div>' +
-      (F.grp ? '<div class="bmf-about">' + F.grp.em + ' Showing ' + E(F.grp.label) + ' too</div>' : '') + chipsHTML();
+      aboutHTML() + chipsHTML();   // index v21.5
     if (!me()) { body.innerHTML = head + '<div class="bmf-note">Getting your location…</div>'; return; }
     var parts = F.broad ? [shopsHTML(), itemsHTML()] : [itemsHTML(), shopsHTML()];
     var foot = '<div class="bmf-foot"><div class="bmf-foot-t">Can’t find it?</div>' +
@@ -14176,6 +14485,7 @@ function urfPost(){
     if (b.hasAttribute('data-q')) { setQuery(b.getAttribute('data-q')); return; }
     if (b.hasAttribute('data-km')) { F.km = Number(b.getAttribute('data-km')) || KM_DEFAULT; bmSearch(); gRun(F.g.state === 'skip' ? false : true); render(); return; }
     if (b.hasAttribute('data-open')) { F.open = !F.open; gRun(true); render(); return; }
+    if (b.hasAttribute('data-kind')) { var kk = b.getAttribute('data-kind'); if (F.prod && SHOPK[kk] && F.kind !== kk) { F.kind = kk; F.grp = pseudo(F.prod.p, kk); F.more = {}; bmSearch(); gRun(true); } return render(); }   // index v21.5
     if (b.hasAttribute('data-more')) { F.more[b.getAttribute('data-more')] = true; render(); return; }
     if (b.hasAttribute('data-dir')) { dir(Number(b.getAttribute('data-dir'))); return; }
     if (b.hasAttribute('data-qadd')) { gAdd(Number(b.getAttribute('data-qadd'))); return; }   // index v20: ➕ Quick add
@@ -14239,7 +14549,14 @@ function urfPost(){
   if (typeof _ra === 'function') window.renderAll = function(){ var r = _ra.apply(this, arguments); try { refresh(); } catch(e){} return r; };
 
   window.bmFinder = { dir:dir, show:showG, add:gAdd, refresh:refresh, search:setQuery, _state:F, _aboutOf:function(q){ var g = aboutOf(norm(q)); return g ? g.k : null; },
-                      _isBroad:function(q){ var n = norm(q); return isBroad(n, aboutOf(n)); } };
+                      _isBroad:function(q){ var n = norm(q); return isBroad(n, aboutOf(n)); },
+                      _classify:function(q){   // index v21.5 (tests): what a search is about, without running it
+                        var keep = { nq:F.nq, prod:F.prod, kind:F.kind, sug:F.sug, grp:F.grp, broad:F.broad };
+                        F.nq = norm(q); F.prod = null; classify();
+                        var r = { prod:F.prod ? F.prod.p.k : null, label:F.prod ? F.prod.label : null, fuzzy:!!(F.prod && F.prod.fuzzy), kind:F.kind,
+                                  grp:F.grp && !F.prod ? F.grp.k : null, sug:F.sug ? F.sug.q : null, g:F.grp ? F.grp.g : null, broad:F.broad };
+                        Object.assign(F, keep); return r; },
+                      _products:PRODUCTS, _kinds:SHOPK };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 
@@ -15464,6 +15781,8 @@ function urfPost(){
     try {
       var list = all();
       if (list !== lastStores) {
+        var keepNames = {}; (lastStores || []).forEach(function(s){ if (s && s.itemNames) keepNames[s.id] = s; });   // index v21.5
+        list.forEach(function(s){ var o = keepNames[s.id]; if (o && !s.itemNames) { s.itemNames = o.itemNames; s.itemCount = o.itemCount; } });
         lastStores = list;
         if (cur && root && !root.hidden) { var n = byId(cur.id); if (n && n !== cur) { n.itemNames = cur.itemNames; n.itemCount = cur.itemCount; cur = n; if (!ui.editing && !ui.adding) render(); } }
         setTimeout(indexItems, 0);
@@ -17847,6 +18166,25 @@ body.bsp-band-on #xtab-left,body.bsp-band-on #xtab-right{display:none !important
 #bmthread-back.bmb.band.wide .bmchat-msgs{display:flex;flex-direction:column;flex:0 0 auto}
 #bmthread-back.bmb.band.wide .bmchat-compose{position:sticky;bottom:-14px;z-index:2;margin:auto -16px -14px;padding:10px 12px;background:#fff;border-top:1px solid #d8deef}
 #bmthread-back.bmb.band.wide .bmf-cb > .bmthread-empty{margin:auto 0}
+</style>
+<!-- ══════════ index v21.5: smarter search ══════════ -->
+<style>
+/* index v21.5 · smarter search: what a product is, the kinds of shops that usually sell it */
+.bmf-about.bmf-prod{padding:2px 12px 0}
+.bmf-pl{font-size:12px;font-weight:700;color:#7a5a00;line-height:1.45}
+.bmf-pl b{color:#0a1f63}
+.bmf .bmf-kinds{padding:6px 0 2px !important;flex-wrap:wrap;overflow:visible !important;gap:6px}
+.bmf .bmf-kinds .bm-chip{padding:6px 10px;font-size:12px}
+.bmf-sug{font-weight:700}
+.bmf-sug .bmf-link{font-size:12px}
+.bmf-sug span{font-weight:600;color:#5a6690}
+.bmf-tip{padding:2px 12px 0;font-size:11.5px;color:#5a6690;line-height:1.45}
+.bmf-none{margin:10px 10px 0;padding:9px 12px;border-radius:12px;background:#fff;border:1px dashed #cdd4ea;font-size:12px;font-weight:700;color:#5a6690;text-align:center}
+.bmf-t-may{background:#FFF3C4;color:#7a5a06}
+@media(max-width:768px){ .bmf-none{margin-left:8px;margin-right:8px} }
+/* phones: the kinds of shops in one row you can swipe (the results stay in view) */
+@media(max-width:520px){ .bmf .bmf-kinds{flex-wrap:nowrap;overflow-x:auto !important;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:-12px;padding-right:12px !important}
+  .bmf .bmf-kinds::-webkit-scrollbar{display:none} .bmf .bmf-kinds .bm-chip{flex-shrink:0;white-space:nowrap} }
 </style>
 </body>
 </html>
