@@ -1,7 +1,7 @@
 {
   "name": "BringMe.Store",
   "short_name": "BringMe",
-  "description": "Find It. Buy It. Nearby. Community marketplace for San Jose del Monte.",
+  "description": "Find It. Buy It. Nearby. A community marketplace for people everywhere.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0A1628",
@@ -26,7 +26,7 @@
     "social",
     "utilities"
   ],
-  "lang": "en-PH",
+  "lang": "en",
   "dir": "ltr",
   "shortcuts": [
     {
